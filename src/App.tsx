@@ -13,10 +13,15 @@ import {
   AlertTriangle,
   CheckSquare,
   FileText,
+  FileDiff,
 } from 'lucide-react';
 import { chapter1Sections } from './data/chapter1';
 import { chapter2Sections } from './data/chapter2';
 import { chapter3Sections } from './data/chapter3';
+import { chapter4Sections } from './data/chapter4';
+import { chapter5Sections } from './data/chapter5';
+import { chapter6Sections } from './data/chapter6';
+import { allClozeItems } from './data/summaryData';
 import type { LabId, PhysicsSection } from './types/physics';
 import { ClassTimer } from './components/ClassTimer';
 import {
@@ -26,6 +31,7 @@ import {
   TrueFalseQuizBlock,
 } from './components/SectionWidgets';
 import { SummaryView } from './components/SummaryView';
+import { PatchDiffView } from './components/PatchDiffView';
 import { RichMathText } from './components/MathText';
 import { LabRulerStopwatch } from './components/labs/LabRulerStopwatch';
 import { LabRelativeMotion } from './components/labs/LabRelativeMotion';
@@ -33,27 +39,56 @@ import { LabMotionGraphs } from './components/labs/LabMotionGraphs';
 import { LabInclinedPlane } from './components/labs/LabInclinedPlane';
 import { LabSoundWave } from './components/labs/LabSoundWave';
 import { LabSoundproofRoom } from './components/labs/LabSoundproofRoom';
+import { LabMovingEchoAndDualMedium } from './components/labs/LabMovingEchoAndDualMedium';
 import { LabThermometer } from './components/labs/LabThermometer';
 import { LabMeltingPhase } from './components/labs/LabMeltingPhase';
 import { LabBoilingBubbles } from './components/labs/LabBoilingBubbles';
 import { LabSublimationFog } from './components/labs/LabSublimationFog';
+import { LabPinholeImaging } from './components/labs/LabPinholeImaging';
+import { LabLightReflection } from './components/labs/LabLightReflection';
+import { LabPlaneMirror } from './components/labs/LabPlaneMirror';
+import { LabLightRefraction } from './components/labs/LabLightRefraction';
+import { LabLightDispersion } from './components/labs/LabLightDispersion';
+import { LabLensRays } from './components/labs/LabLensRays';
+import { LabConvexLensImaging } from './components/labs/LabConvexLensImaging';
+import { LabEyeTelescope } from './components/labs/LabEyeTelescope';
+import { LabBalanceDensity } from './components/labs/LabBalanceDensity';
+import { LabDensityMeasurement } from './components/labs/LabDensityMeasurement';
+
+const CH1_2_SECTIONS: PhysicsSection[] = [...chapter1Sections, ...chapter2Sections];
 
 const ALL_SECTIONS: PhysicsSection[] = [
-  ...chapter1Sections,
-  ...chapter2Sections,
+  ...CH1_2_SECTIONS,
   ...chapter3Sections,
+  ...chapter4Sections,
+  ...chapter5Sections,
+  ...chapter6Sections,
 ];
 
-const NAV_IDS = [...ALL_SECTIONS.map((s) => s.id), 'summary'] as const;
+// Strict order: 1.1..1.4 -> 2.1..2.5 -> patch-diff -> 3.1..3.5 -> 4.1..4.5 -> 5.1..5.5 -> 6.1..6.4 -> summary
+const NAV_IDS = [
+  ...chapter1Sections.map((s) => s.id),
+  ...chapter2Sections.map((s) => s.id),
+  'patch-diff',
+  ...chapter3Sections.map((s) => s.id),
+  ...chapter4Sections.map((s) => s.id),
+  ...chapter5Sections.map((s) => s.id),
+  ...chapter6Sections.map((s) => s.id),
+  'summary',
+] as const;
 type ActiveViewId = (typeof NAV_IDS)[number];
 
 const CHAPTER_GROUPS = [
-  { id: 1 as const, label: '第一章 机械运动', shortLabel: '机械运动', sections: chapter1Sections },
-  { id: 2 as const, label: '第二章 声现象', shortLabel: '声现象', sections: chapter2Sections },
-  { id: 3 as const, label: '第三章 物态变化', shortLabel: '物态变化', sections: chapter3Sections },
+  { id: 1 as const, label: '第一章 机械运动', topLabel: '1 机械运动', sections: chapter1Sections },
+  { id: 2 as const, label: '第二章 声现象', topLabel: '2 声现象', sections: chapter2Sections },
+  { id: 3 as const, label: '第三章 物态变化', topLabel: '3 物态变化', sections: chapter3Sections },
+  { id: 4 as const, label: '第四章 光现象', topLabel: '4 光现象', sections: chapter4Sections },
+  { id: 5 as const, label: '第五章 透镜及其应用', topLabel: '5 透镜', sections: chapter5Sections },
+  { id: 6 as const, label: '第六章 质量与密度', topLabel: '6 质量密度', sections: chapter6Sections },
 ];
 
 const STORAGE_KEY_QUIZ = 'g8-physics-review-quiz-v1';
+const STORAGE_KEY_CLOZE = 'g8-physics-review-cloze-v1';
 
 function renderLab(labId: LabId) {
   switch (labId) {
@@ -69,6 +104,8 @@ function renderLab(labId: LabId) {
       return <LabSoundWave />;
     case 'soundproof-room':
       return <LabSoundproofRoom />;
+    case 'moving-echo-dual-medium':
+      return <LabMovingEchoAndDualMedium />;
     case 'thermometer':
       return <LabThermometer />;
     case 'melting-phase':
@@ -77,6 +114,26 @@ function renderLab(labId: LabId) {
       return <LabBoilingBubbles />;
     case 'sublimation-fog':
       return <LabSublimationFog />;
+    case 'pinhole-imaging':
+      return <LabPinholeImaging />;
+    case 'light-reflection':
+      return <LabLightReflection />;
+    case 'plane-mirror':
+      return <LabPlaneMirror />;
+    case 'light-refraction':
+      return <LabLightRefraction />;
+    case 'light-dispersion':
+      return <LabLightDispersion />;
+    case 'lens-rays':
+      return <LabLensRays />;
+    case 'convex-lens-imaging':
+      return <LabConvexLensImaging />;
+    case 'eye-telescope':
+      return <LabEyeTelescope />;
+    case 'balance-density':
+      return <LabBalanceDensity />;
+    case 'density-measurement':
+      return <LabDensityMeasurement />;
   }
 }
 
@@ -93,6 +150,14 @@ export default function App() {
       return {};
     }
   });
+  const [revealedBlanks, setRevealedBlanks] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY_CLOZE);
+      return saved ? (JSON.parse(saved) as Record<string, boolean>) : {};
+    } catch {
+      return {};
+    }
+  });
 
   useEffect(() => {
     try {
@@ -102,13 +167,34 @@ export default function App() {
     }
   }, [quizAnswers]);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY_CLOZE, JSON.stringify(revealedBlanks));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [revealedBlanks]);
+
   const currentIndex = NAV_IDS.indexOf(activeId);
   const currentSection = useMemo(
     () => ALL_SECTIONS.find((s) => s.id === activeId) ?? null,
     [activeId]
   );
 
-  // Keyboard ArrowLeft / ArrowRight navigation
+  // Live total diff count for sidebar badge
+  const patchDiffTotal = useMemo(() => {
+    let total = allClozeItems.filter((c) => c.isPatchNew).length;
+    for (const sec of CH1_2_SECTIONS) {
+      total += sec.knowledgeCards.filter((c) => c.isPatchNew).length;
+      if (sec.isLabPatchNew && sec.labId) total += 1;
+      total += sec.misconceptions.filter((m) => m.isPatchNew).length;
+      total += sec.trueFalse.filter((q) => q.isPatchNew).length;
+      total += sec.examQuestions.filter((e) => e.isPatchNew).length;
+    }
+    return total;
+  }, []);
+
+  // Keyboard ArrowLeft / ArrowRight navigation (respects 2.5 -> patch-diff -> 3.1)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -139,10 +225,7 @@ export default function App() {
   };
 
   // Global quiz statistics
-  const allTrueFalse = useMemo(
-    () => ALL_SECTIONS.flatMap((s) => s.trueFalse),
-    []
-  );
+  const allTrueFalse = useMemo(() => ALL_SECTIONS.flatMap((s) => s.trueFalse), []);
   const totalQuizCount = allTrueFalse.length;
   const answeredQuizCount = allTrueFalse.filter((q) => quizAnswers[q.id] !== undefined).length;
   const correctQuizCount = allTrueFalse.filter((q) => quizAnswers[q.id] === q.answer).length;
@@ -163,43 +246,99 @@ export default function App() {
     });
   };
 
+  const handleToggleBlank = (blankKey: string) => {
+    setRevealedBlanks((prev) => ({ ...prev, [blankKey]: !prev[blankKey] }));
+  };
+
+  const handleSetManyBlanks = (keys: string[], value: boolean) => {
+    setRevealedBlanks((prev) => {
+      const next = { ...prev };
+      keys.forEach((k) => {
+        if (value) next[k] = true;
+        else delete next[k];
+      });
+      return next;
+    });
+  };
+
+  const renderChapterGroupSidebar = (group: (typeof CHAPTER_GROUPS)[number]) => (
+    <div key={group.id} className="space-y-1.5">
+      <div className="px-2.5 text-xs font-semibold text-slate-500">{group.label}</div>
+      <div className="space-y-0.5">
+        {group.sections.map((sec) => {
+          const isActive = activeId === sec.id;
+          const secDone = sec.trueFalse.filter((q) => quizAnswers[q.id] !== undefined).length;
+          const hasPatch =
+            sec.isLabPatchNew ||
+            sec.knowledgeCards.some((c) => c.isPatchNew) ||
+            sec.misconceptions.some((m) => m.isPatchNew) ||
+            sec.trueFalse.some((q) => q.isPatchNew) ||
+            sec.examQuestions.some((e) => e.isPatchNew);
+          return (
+            <button
+              key={sec.id}
+              type="button"
+              onClick={() => goToView(sec.id as ActiveViewId)}
+              className={`w-full text-left px-2.5 py-2 rounded-lg text-sm transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                isActive
+                  ? 'bg-sky-50 text-sky-900 font-semibold'
+                  : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <span className="truncate flex items-center gap-1">
+                <span className="font-mono text-xs text-slate-400 mr-0.5 tabular-nums">
+                  {sec.code}
+                </span>
+                <span className="truncate">{sec.title}</span>
+                {hasPatch && (
+                  <span
+                    className="font-mono text-[10px] font-bold text-emerald-700 shrink-0"
+                    title="含本次新增补漏内容"
+                  >
+                    +
+                  </span>
+                )}
+              </span>
+              <span className="text-[11px] font-mono text-slate-400 shrink-0 tabular-nums">
+                {secDone}/{sec.trueFalse.length}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   const SidebarList = () => (
     <div className="p-4 space-y-5">
-      {CHAPTER_GROUPS.map((group) => (
-        <div key={group.id} className="space-y-1.5">
-          <div className="px-2.5 text-xs font-semibold text-slate-500">
-            {group.label}
-          </div>
-          <div className="space-y-0.5">
-            {group.sections.map((sec) => {
-              const isActive = activeId === sec.id;
-              const secDone = sec.trueFalse.filter((q) => quizAnswers[q.id] !== undefined).length;
-              return (
-                <button
-                  key={sec.id}
-                  type="button"
-                  onClick={() => goToView(sec.id as ActiveViewId)}
-                  className={`w-full text-left px-2.5 py-2 rounded-lg text-sm transition-colors flex items-center justify-between gap-2 cursor-pointer ${
-                    isActive
-                      ? 'bg-sky-50 text-sky-900 font-semibold'
-                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                  }`}
-                >
-                  <span className="truncate">
-                    <span className="font-mono text-xs text-slate-400 mr-1.5 tabular-nums">
-                      {sec.code}
-                    </span>
-                    {sec.title}
-                  </span>
-                  <span className="text-[11px] font-mono text-slate-400 shrink-0 tabular-nums">
-                    {secDone}/{sec.trueFalse.length}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ))}
+      {renderChapterGroupSidebar(CHAPTER_GROUPS[0])}
+      {renderChapterGroupSidebar(CHAPTER_GROUPS[1])}
+
+      {/* Special Git Diff Incremental View strictly between 2.5 and 3.1 */}
+      <div className="py-2.5 border-y border-emerald-200/80">
+        <button
+          type="button"
+          onClick={() => goToView('patch-diff')}
+          className={`w-full text-left px-2.5 py-2.5 rounded-lg text-sm transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+            activeId === 'patch-diff'
+              ? 'bg-emerald-50 text-emerald-950 font-semibold border border-emerald-200'
+              : 'text-emerald-900 hover:bg-emerald-50/70'
+          }`}
+        >
+          <span className="flex items-center gap-1.5 truncate">
+            <FileDiff className="w-4 h-4 text-emerald-700 shrink-0" />
+            <span className="truncate">前两章补漏 · 本次新增</span>
+          </span>
+          <span className="text-[11px] font-mono font-semibold text-emerald-700 shrink-0 tabular-nums">
+            +{patchDiffTotal}
+          </span>
+        </button>
+      </div>
+
+      {renderChapterGroupSidebar(CHAPTER_GROUPS[2])}
+      {renderChapterGroupSidebar(CHAPTER_GROUPS[3])}
+      {renderChapterGroupSidebar(CHAPTER_GROUPS[4])}
+      {renderChapterGroupSidebar(CHAPTER_GROUPS[5])}
 
       <div className="pt-3 border-t border-slate-200">
         <button
@@ -212,17 +351,24 @@ export default function App() {
           }`}
         >
           <span>考前终极速览与错题本</span>
-          <span className="text-[11px] font-mono text-slate-400 tabular-nums">10 条</span>
+          <span className="text-[11px] font-mono text-slate-400 tabular-nums">20 条</span>
         </button>
       </div>
     </div>
   );
 
+  const formatPagerLabel = (id: ActiveViewId, prefix: '上一节' | '下一节') => {
+    if (id === 'patch-diff') return `${prefix}：前两章补漏 · 本次新增 (Diff)`;
+    if (id === 'summary') return `${prefix}：考前终极速览`;
+    const sec = ALL_SECTIONS.find((s) => s.id === id);
+    return sec ? `${prefix}：${sec.code} ${sec.title}` : prefix;
+  };
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
       {/* Top Bar: strict 3-zone contract */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-8">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-6">
           {/* Zone 1: Single-line Brand Title */}
           <button
             type="button"
@@ -232,9 +378,9 @@ export default function App() {
             八上物理期末复习
           </button>
 
-          {/* Zone 2: 4 single-line chapter links */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-            {CHAPTER_GROUPS.map((g) => {
+          {/* Zone 2: Single-line chapter & diff links (1-6 + Diff + Summary) */}
+          <nav className="hidden lg:flex items-center gap-3.5 text-[13px] font-medium text-slate-600 overflow-x-auto">
+            {CHAPTER_GROUPS.slice(0, 2).map((g) => {
               const inChapter = currentSection?.chapterId === g.id;
               return (
                 <button
@@ -247,7 +393,35 @@ export default function App() {
                       : 'border-transparent hover:text-slate-900 hover:border-slate-300'
                   }`}
                 >
-                  {g.label}
+                  {g.topLabel}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => goToView('patch-diff')}
+              className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeId === 'patch-diff'
+                  ? 'border-emerald-600 text-emerald-900 font-semibold'
+                  : 'border-transparent text-emerald-700 hover:text-emerald-900 hover:border-emerald-300'
+              }`}
+            >
+              +新增
+            </button>
+            {CHAPTER_GROUPS.slice(2).map((g) => {
+              const inChapter = currentSection?.chapterId === g.id;
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => goToView(g.sections[0].id as ActiveViewId)}
+                  className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    inChapter
+                      ? 'border-sky-600 text-slate-900 font-semibold'
+                      : 'border-transparent hover:text-slate-900 hover:border-slate-300'
+                  }`}
+                >
+                  {g.topLabel}
                 </button>
               );
             })}
@@ -260,7 +434,7 @@ export default function App() {
                   : 'border-transparent hover:text-slate-900 hover:border-slate-300'
               }`}
             >
-              考前终极速览
+              考前速览
             </button>
           </nav>
 
@@ -308,7 +482,7 @@ export default function App() {
             />
             <aside className="relative w-72 max-w-[85vw] bg-white h-full overflow-y-auto shadow-xl z-10">
               <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-                <span className="text-sm font-bold text-slate-900">全 14 节章节目录</span>
+                <span className="text-sm font-bold text-slate-900">章节目录与增量清单</span>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
@@ -392,8 +566,23 @@ export default function App() {
             </div>
           </div>
 
-          {/* Section or Summary Body */}
-          {currentSection ? (
+          {/* Section / PatchDiff / Summary Body */}
+          {activeId === 'patch-diff' ? (
+            <div className="max-w-5xl">
+              <PatchDiffView
+                sections={CH1_2_SECTIONS}
+                clozeItems={allClozeItems}
+                quizAnswers={quizAnswers}
+                revealAll={studyMode}
+                revealedBlanks={revealedBlanks}
+                onSelectQuiz={handleSelectQuiz}
+                onResetQuiz={handleResetSectionQuiz}
+                onToggleBlank={handleToggleBlank}
+                onSetManyBlanks={handleSetManyBlanks}
+                onJumpToSection={(id) => goToView(id as ActiveViewId)}
+              />
+            </div>
+          ) : currentSection ? (
             <div className="space-y-10 max-w-5xl">
               {/* Section Title Header */}
               <header className="space-y-2">
@@ -425,7 +614,7 @@ export default function App() {
               {currentSection.labId && (
                 <section id="sec-lab" className="scroll-mt-20 space-y-4">
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2 text-lg font-bold text-slate-900">
+                    <div className="flex flex-wrap items-center gap-2 text-lg font-bold text-slate-900">
                       <FlaskConical className="w-5 h-5 text-sky-600 shrink-0" />
                       <h2>
                         二、课堂交互物理实验台 ·{' '}
@@ -433,6 +622,11 @@ export default function App() {
                           <RichMathText text={currentSection.labTitle} />
                         ) : null}
                       </h2>
+                      {currentSection.isLabPatchNew && (
+                        <span className="font-mono text-[11px] font-semibold text-emerald-700">
+                          + 含本次新增模块
+                        </span>
+                      )}
                     </div>
                     {currentSection.labSubtitle && (
                       <p className="text-sm text-slate-600">
@@ -495,6 +689,9 @@ export default function App() {
                 allSections={ALL_SECTIONS}
                 quizAnswers={quizAnswers}
                 revealAll={studyMode}
+                revealedBlanks={revealedBlanks}
+                onToggleBlank={handleToggleBlank}
+                onSetManyBlanks={handleSetManyBlanks}
                 onResetAllQuizzes={() => setQuizAnswers({})}
                 onJumpToSection={(id) => goToView(id as ActiveViewId)}
               />
@@ -512,13 +709,7 @@ export default function App() {
               className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
-              {currentIndex > 0
-                ? (() => {
-                    const prevId = NAV_IDS[currentIndex - 1];
-                    const sec = ALL_SECTIONS.find((s) => s.id === prevId);
-                    return sec ? `上一节：${sec.code} ${sec.title}` : '上一页';
-                  })()
-                : '已是第一节'}
+              {currentIndex > 0 ? formatPagerLabel(NAV_IDS[currentIndex - 1], '上一节') : '已是第一节'}
             </button>
 
             <span className="text-xs text-slate-400 hidden sm:inline">
@@ -534,12 +725,7 @@ export default function App() {
               className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               {currentIndex < NAV_IDS.length - 1
-                ? (() => {
-                    const nextId = NAV_IDS[currentIndex + 1];
-                    if (nextId === 'summary') return '下一节：考前终极速览';
-                    const sec = ALL_SECTIONS.find((s) => s.id === nextId);
-                    return sec ? `下一节：${sec.code} ${sec.title}` : '下一页';
-                  })()
+                ? formatPagerLabel(NAV_IDS[currentIndex + 1], '下一节')
                 : '已是最后一页'}
               <ChevronRight className="w-4 h-4" />
             </button>

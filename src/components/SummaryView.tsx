@@ -1,9 +1,16 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Eye, EyeOff, RotateCcw, AlertCircle, CheckCircle2 } from 'lucide-react';
 import {
+  allClozeItems,
+  chapter1ClozeItems,
+  chapter3ClozeItems,
+  chapter4ClozeItems,
+  chapter5ClozeItems,
+  chapter6ClozeItems,
   experimentGeneralRules,
   soundClozeItems,
   tenBottomLines,
+  tenBottomLinesCh4to6,
 } from '../data/summaryData';
 import type { PhysicsSection } from '../types/physics';
 import { RichMathText } from './MathText';
@@ -12,17 +19,53 @@ export function SummaryView({
   allSections,
   quizAnswers,
   revealAll,
+  revealedBlanks,
+  onToggleBlank,
+  onSetManyBlanks,
   onResetAllQuizzes,
   onJumpToSection,
 }: {
   allSections: PhysicsSection[];
   quizAnswers: Record<string, boolean>;
   revealAll: boolean;
+  revealedBlanks: Record<string, boolean>;
+  onToggleBlank: (blankKey: string) => void;
+  onSetManyBlanks: (keys: string[], value: boolean) => void;
   onResetAllQuizzes: () => void;
   onJumpToSection: (sectionId: string) => void;
 }) {
-  const [revealedBlanks, setRevealedBlanks] = useState<Record<string, boolean>>({});
-  const [showAllCloze, setShowAllCloze] = useState(false);
+  const [bottomTab, setBottomTab] = useState<'all' | 'ch1-3' | 'ch4-6'>('all');
+  const [clozeTab, setClozeTab] = useState<'all' | 1 | 2 | 3 | 4 | 5 | 6>('all');
+
+  const visibleBottomLines = useMemo(() => {
+    if (bottomTab === 'ch1-3') return tenBottomLines;
+    if (bottomTab === 'ch4-6') return tenBottomLinesCh4to6;
+    return [...tenBottomLines, ...tenBottomLinesCh4to6];
+  }, [bottomTab]);
+
+  const visibleClozeItems = useMemo(() => {
+    if (clozeTab === 1) return chapter1ClozeItems;
+    if (clozeTab === 2) return soundClozeItems;
+    if (clozeTab === 3) return chapter3ClozeItems;
+    if (clozeTab === 4) return chapter4ClozeItems;
+    if (clozeTab === 5) return chapter5ClozeItems;
+    if (clozeTab === 6) return chapter6ClozeItems;
+    return allClozeItems;
+  }, [clozeTab]);
+
+  const visibleClozeKeys = useMemo(() => {
+    const keys: string[] = [];
+    visibleClozeItems.forEach((item) => {
+      item.segments.forEach((seg, sIdx) => {
+        if (typeof seg !== 'string') keys.push(`${item.id}-${sIdx}`);
+      });
+    });
+    return keys;
+  }, [visibleClozeItems]);
+
+  const isAllVisibleClozeShown =
+    revealAll ||
+    (visibleClozeKeys.length > 0 && visibleClozeKeys.every((k) => Boolean(revealedBlanks[k])));
 
   const allQuestions = allSections.flatMap((sec) =>
     sec.trueFalse.map((q) => ({ ...q, sectionId: sec.id, sectionLabel: `${sec.code} ${sec.title}` }))
@@ -40,13 +83,13 @@ export function SummaryView({
       {/* Header */}
       <header className="space-y-2 pb-6 border-b border-slate-200">
         <div className="text-xs font-medium text-sky-700">
-          全三章考前终极冲刺 · 零失分底线 · 阅卷规范 · 声现象挖空背诵 · 错题复盘
+          全六章考前终极冲刺 · 20 条零失分底线 · 阅卷规范 · 第 1–6 章全册互动挖空背诵 · 错题复盘
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-          八上物理第 1–3 章考前终极速览
+          八上物理第 1–6 章考前终极速览
         </h1>
         <p className="text-sm sm:text-base text-slate-600 max-w-3xl leading-relaxed">
-          考前最后 10 分钟大屏过一遍：背牢 10 条零失分铁律、实验题阅卷得分句式，并用互动挖空板与错题复盘查漏补缺。
+          考前最后 15 分钟大屏过一遍：背牢全册 20 条零失分铁律、实验题阅卷得分句式，并用第 1–6 章全册互动挖空板与错题复盘查漏补缺。
         </p>
       </header>
 
@@ -56,7 +99,7 @@ export function SummaryView({
           <div>
             <h2 className="text-lg font-semibold text-slate-900">全卷过关判断题统计与错题复盘</h2>
             <p className="text-sm text-slate-500 mt-0.5 tabular-nums">
-              全 14 节累计 {totalQ} 道过关判断题 · 已作答 {answeredQ.length} 题 · 答对 {correctQ} 题 · 正确率 {accuracy}%
+              全 {allSections.length} 节累计 {totalQ} 道过关判断题 · 已作答 {answeredQ.length} 题 · 答对 {correctQ} 题 · 正确率 {accuracy}%
             </p>
           </div>
           <button
@@ -113,11 +156,35 @@ export function SummaryView({
         )}
       </section>
 
-      {/* 10 Zero-Error Bottom Lines */}
+      {/* 20 Zero-Error Bottom Lines (Ch 1-3 + Ch 4-6) */}
       <section className="space-y-4">
-        <h2 className="text-xl font-bold text-slate-900">10 条考前零失分底线</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-bold text-slate-900">全册 20 条考前零失分底线</h2>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'all', label: '全部 20 条' },
+                { id: 'ch1-3', label: '第 1–3 章（01–10）' },
+                { id: 'ch4-6', label: '第 4–6 章（11–20）' },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setBottomTab(t.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                  bottomTab === t.id
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {tenBottomLines.map((item) => (
+          {visibleBottomLines.map((item) => (
             <div
               key={item.index}
               className="bg-white border border-slate-200 rounded-xl p-5 flex items-start gap-4"
@@ -141,7 +208,7 @@ export function SummaryView({
       {/* Experiment General Scoring Rules */}
       <section className="space-y-4">
         <h2 className="text-xl font-bold text-slate-900">实验题通用规范卡（阅卷必写得分句）</h2>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {experimentGeneralRules.map((rule, idx) => (
             <div key={idx} className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
               <h3 className="text-base font-semibold text-slate-900">{rule.title}</h3>
@@ -157,30 +224,26 @@ export function SummaryView({
         </div>
       </section>
 
-      {/* Interactive Chapter 2 Cloze Memory Sheet */}
+      {/* Interactive Chapter 1-6 Cloze Memory Sheet */}
       <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
-              第二章《声现象》知识清单 · 互动挖空背诵板
+              第 1–6 章核心概念与常数 · 互动挖空背诵板
             </h2>
             <p className="text-sm text-slate-500 mt-0.5">
-              点击任意下划线空格逐个揭示答案，方便课堂点名抽背或自习默写
+              点击任意下划线空格逐个揭示答案，支持按第 1–6 章任意分章或全册切换自测
             </p>
           </div>
           <button
             type="button"
-            onClick={() => {
-              const next = !showAllCloze;
-              setShowAllCloze(next);
-              if (!next) setRevealedBlanks({});
-            }}
+            onClick={() => onSetManyBlanks(visibleClozeKeys, !isAllVisibleClozeShown)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-sky-600 hover:bg-sky-700 text-white rounded-lg cursor-pointer"
           >
-            {showAllCloze || revealAll ? (
+            {isAllVisibleClozeShown ? (
               <>
                 <EyeOff className="w-3.5 h-3.5" />
-                恢复全部挖空
+                恢复当前挖空
               </>
             ) : (
               <>
@@ -191,24 +254,62 @@ export function SummaryView({
           </button>
         </div>
 
+        {/* Chapter tabs inside cloze sheet */}
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { id: 'all', label: `全部（${allClozeItems.length} 条）` },
+              { id: 1, label: `第1章 机械运动（${chapter1ClozeItems.length}）` },
+              { id: 2, label: `第2章 声现象（${soundClozeItems.length}）` },
+              { id: 3, label: `第3章 物态变化（${chapter3ClozeItems.length}）` },
+              { id: 4, label: `第4章 光现象（${chapter4ClozeItems.length}）` },
+              { id: 5, label: `第5章 透镜（${chapter5ClozeItems.length}）` },
+              { id: 6, label: `第6章 质量密度（${chapter6ClozeItems.length}）` },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={String(tab.id)}
+              type="button"
+              onClick={() => setClozeTab(tab.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                clozeTab === tab.id
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
         <div className="space-y-4">
-          {soundClozeItems.map((item) => (
-            <div key={item.id} className="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-2">
-              <div className="text-xs font-semibold text-sky-700">
-                {item.sectionCode} · {item.sectionName}
+          {visibleClozeItems.map((item) => (
+            <div
+              key={item.id}
+              className={`bg-slate-50/70 border rounded-xl p-4 space-y-2 ${
+                item.isPatchNew ? 'border-emerald-200/90' : 'border-slate-200'
+              }`}
+            >
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                {item.isPatchNew && (
+                  <span className="font-mono text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/90 rounded px-1.5 py-0.5">
+                    + 新增
+                  </span>
+                )}
+                <span className="text-sky-700">
+                  {item.sectionCode} · {item.sectionName}
+                </span>
               </div>
               <p className="text-[15px] text-slate-800 leading-loose">
                 {item.segments.map((seg, sIdx) => {
                   if (typeof seg === 'string') return <RichMathText key={sIdx} text={seg} />;
                   const blankKey = `${item.id}-${sIdx}`;
-                  const isShown = revealAll || showAllCloze || Boolean(revealedBlanks[blankKey]);
+                  const isShown = revealAll || Boolean(revealedBlanks[blankKey]);
                   return (
                     <button
                       key={sIdx}
                       type="button"
-                      onClick={() =>
-                        setRevealedBlanks((prev) => ({ ...prev, [blankKey]: !prev[blankKey] }))
-                      }
+                      onClick={() => onToggleBlank(blankKey)}
                       className={`inline-block mx-1 px-2.5 py-0.5 rounded-md border-b-2 font-semibold transition-colors cursor-pointer align-baseline ${
                         isShown
                           ? 'bg-sky-100/80 border-sky-600 text-sky-900'

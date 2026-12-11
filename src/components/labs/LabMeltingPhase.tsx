@@ -114,21 +114,21 @@ export function LabMeltingPhase() {
               {/* Left arrows: Solid <-> Gas */}
               <g className="cursor-pointer" onClick={() => setSelectedArrow('sublimate')}>
                 <line x1="94" y1="184" x2="202" y2="68" stroke="#DC2626" strokeWidth={selectedArrow === 'sublimate' ? 4 : 2.5} markerEnd="url(#arr-red)" />
-                <text x="120" y="114" textAnchor="end" fontSize="12.5" fontWeight="700" fill="#DC2626">升华（吸热）</text>
+                <text x="120" y="114" textAnchor="end" fontSize="12" fontWeight="700" fill="#DC2626">升华（吸热）</text>
               </g>
               <g className="cursor-pointer" onClick={() => setSelectedArrow('deposit')}>
                 <line x1="218" y1="78" x2="112" y2="192" stroke="#0284C7" strokeWidth={selectedArrow === 'deposit' ? 4 : 2.5} markerEnd="url(#arr-blue)" />
-                <text x="180" y="148" textAnchor="start" fontSize="12.5" fontWeight="700" fill="#0284C7">凝华（放热）</text>
+                <text x="168" y="138" textAnchor="start" fontSize="11.5" fontWeight="700" fill="#0284C7">凝华（放热）</text>
               </g>
 
               {/* Right arrows: Liquid <-> Gas */}
               <g className="cursor-pointer" onClick={() => setSelectedArrow('vaporize')}>
                 <line x1="386" y1="184" x2="278" y2="68" stroke="#DC2626" strokeWidth={selectedArrow === 'vaporize' ? 4 : 2.5} markerEnd="url(#arr-red)" />
-                <text x="360" y="114" textAnchor="start" fontSize="12.5" fontWeight="700" fill="#DC2626">汽化（吸热）</text>
+                <text x="360" y="114" textAnchor="start" fontSize="12" fontWeight="700" fill="#DC2626">汽化（吸热）</text>
               </g>
               <g className="cursor-pointer" onClick={() => setSelectedArrow('condense')}>
                 <line x1="262" y1="78" x2="368" y2="192" stroke="#0284C7" strokeWidth={selectedArrow === 'condense' ? 4 : 2.5} markerEnd="url(#arr-blue)" />
-                <text x="300" y="148" textAnchor="end" fontSize="12.5" fontWeight="700" fill="#0284C7">液化（放热）</text>
+                <text x="316" y="162" textAnchor="end" fontSize="11.5" fontWeight="700" fill="#0284C7">液化（放热）</text>
               </g>
             </svg>
             <div className="text-xs text-slate-500 mt-2">
@@ -217,11 +217,11 @@ export function LabMeltingPhase() {
             </div>
 
             {curveMode === 'ls-freeze' ? (
-              <svg viewBox="0 0 460 245" className="w-full h-auto bg-white rounded-lg border border-slate-200 select-none">
+              <svg viewBox="0 0 484 245" className="w-full h-auto bg-white rounded-lg border border-slate-200 select-none">
                 {/* Axes: y=0℃ at y=120, scale 18px per deg (-4..5 => y=192..30) */}
                 <line x1="56" y1="120" x2="430" y2="120" stroke="#0F172A" strokeWidth="1.8" />
                 <line x1="56" y1="220" x2="56" y2="26" stroke="#0F172A" strokeWidth="1.8" />
-                <text x="434" y="124" fontSize="11" fontWeight="600" fill="#0F172A">t/min</text>
+                <text x="436" y="124" fontSize="11" fontWeight="600" fill="#0F172A">t/min</text>
                 <text x="56" y="18" textAnchor="middle" fontSize="11" fontWeight="600" fill="#0F172A">温度/℃</text>
 
                 {[-4, -2, 0, 2, 4].map((deg) => {
@@ -266,11 +266,11 @@ export function LabMeltingPhase() {
                 />
               </svg>
             ) : (
-              <svg viewBox="0 0 460 245" className="w-full h-auto bg-white rounded-lg border border-slate-200 select-none">
+              <svg viewBox="0 0 484 245" className="w-full h-auto bg-white rounded-lg border border-slate-200 select-none">
                 {/* y=0℃ at y=150, scale 10px per deg (-6..12) */}
                 <line x1="56" y1="150" x2="430" y2="150" stroke="#0F172A" strokeWidth="1.8" />
                 <line x1="56" y1="220" x2="56" y2="24" stroke="#0F172A" strokeWidth="1.8" />
-                <text x="434" y="154" fontSize="11" fontWeight="600" fill="#0F172A">t/min</text>
+                <text x="436" y="154" fontSize="11" fontWeight="600" fill="#0F172A">t/min</text>
                 <text x="56" y="18" textAnchor="middle" fontSize="11" fontWeight="600" fill="#0F172A">温度/℃</text>
 
                 {[-5, 0, 5, 10].map((deg) => {
